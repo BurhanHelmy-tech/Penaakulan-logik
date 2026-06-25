@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detektif Logik — Bab 3 Penaakulan Logik</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#15120d;
+    --board-2:#1e1810;
+    --paper:#ece1c8;
+    --paper-2:#e2d5b6;
+    --ink:#2a241c;
+    --ink-soft:#6a5f4c;
+    --red:#c0392b;
+    --red-deep:#8f271c;
+    --green:#2f7d5c;
+    --grey:#857c6e;
+    --brass:#b89149;
+    --shadow:rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:
+      radial-gradient(ellipse at 20% 0%, #241d14 0%, transparent 55%),
+      radial-gradient(ellipse at 90% 100%, #241d14 0%, transparent 55%),
+      var(--board);
+    color:var(--paper);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    line-height:1.55;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* faint cork texture */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.05;z-index:0;
+    background-image:radial-gradient(var(--brass) 1px, transparent 1px);
+    background-size:22px 22px;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:18px 16px 90px;position:relative;z-index:1}
+
+  /* ---------- Header ---------- */
+  header{text-align:center;padding:14px 0 6px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    border:2px solid var(--brass);border-radius:40px;
+    padding:5px 16px;margin-bottom:14px;
+    font-family:"Special Elite";font-size:.72rem;letter-spacing:.18em;
+    color:var(--brass);text-transform:uppercase;
+    background:rgba(184,145,73,.07);
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+  h1{
+    font-family:"Oswald";font-weight:700;font-size:clamp(2rem,8vw,3.1rem);
+    line-height:.95;letter-spacing:.01em;text-transform:uppercase;
+    color:var(--paper);text-shadow:2px 2px 0 var(--red-deep);
+  }
+  h1 .thin{display:block;font-weight:400;font-size:.42em;letter-spacing:.34em;color:var(--brass);margin-top:10px;text-shadow:none}
+
+  /* ---------- Progress trail ---------- */
+  .trail{display:flex;justify-content:center;gap:6px;margin:20px 0 6px;flex-wrap:wrap}
+  .trail .stage{
+    font-family:"Special Elite";font-size:.66rem;letter-spacing:.05em;
+    padding:5px 11px;border-radius:4px;border:1px solid rgba(184,145,73,.35);
+    color:var(--ink-soft);background:rgba(0,0,0,.2);transition:.3s;
+  }
+  .trail .stage.active{background:var(--brass);color:var(--board);border-color:var(--brass);font-weight:bold}
+  .trail .stage.done{color:var(--green);border-color:var(--green)}
+
+  /* ---------- Screens ---------- */
+  .screen{display:none;animation:fade .45s ease}
+  .screen.live{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---------- Paper card (evidence) ---------- */
+  .file{
+    background:linear-gradient(160deg,var(--paper),var(--paper-2));
+    color:var(--ink);border-radius:6px;padding:22px 20px;margin:16px 0;
+    box-shadow:0 14px 30px var(--shadow), inset 0 1px 0 rgba(255,255,255,.4);
+    position:relative;
+  }
+  .file::after{ /* tape */
+    content:"";position:absolute;top:-10px;left:50%;transform:translateX(-50%) rotate(-2deg);
+    width:90px;height:22px;background:rgba(184,145,73,.32);
+    border:1px dashed rgba(120,90,30,.4);
+  }
+  .file h2{font-family:"Oswald";font-weight:700;text-transform:uppercase;font-size:1.35rem;color:var(--ink);letter-spacing:.02em;margin-bottom:4px}
+  .file .sub{font-family:"Special Elite";font-size:.78rem;color:var(--red-deep);letter-spacing:.05em;margin-bottom:14px}
+  .file p{margin-bottom:12px;font-size:.98rem}
+  .file .typed{font-family:"Special Elite";font-size:.92rem;line-height:1.7}
+
+  .rule{height:1px;background:repeating-linear-gradient(90deg,var(--ink-soft) 0 8px,transparent 8px 16px);opacity:.4;margin:14px 0}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    font-family:"Oswald";font-weight:600;text-transform:uppercase;letter-spacing:.06em;
+    border:none;border-radius:6px;padding:13px 22px;font-size:.95rem;cursor:pointer;
+    transition:transform .12s, box-shadow .2s;display:inline-flex;align-items:center;gap:8px;
+  }
+  .btn:active{transform:translateY(2px)}
+  .btn-red{background:var(--red);color:#fff;box-shadow:0 5px 0 var(--red-deep)}
+  .btn-red:active{box-shadow:0 2px 0 var(--red-deep)}
+  .btn-brass{background:var(--brass);color:var(--board);box-shadow:0 5px 0 #8a6a2f}
+  .btn-brass:active{box-shadow:0 2px 0 #8a6a2f}
+  .btn-ghost{background:transparent;color:var(--brass);border:1.5px solid var(--brass)}
+  .center{text-align:center;margin-top:20px}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  /* ---------- Statement sorter ---------- */
+  .counter{display:flex;justify-content:space-between;font-family:"Special Elite";font-size:.78rem;color:var(--brass);margin-bottom:10px}
+  .evidence{
+    background:#fff8e9;color:var(--ink);border:1px solid #cbb98c;border-radius:4px;
+    padding:30px 20px;text-align:center;min-height:130px;display:flex;align-items:center;justify-content:center;
+    font-family:"Special Elite";font-size:1.25rem;line-height:1.5;position:relative;overflow:hidden;
+    box-shadow:0 8px 18px var(--shadow);
+  }
+  .evidence .tag{position:absolute;top:8px;left:10px;font-size:.6rem;letter-spacing:.2em;color:var(--ink-soft)}
+  /* stamp */
+  .stamp{
+    position:absolute;top:50%;left:50%;
+    font-family:"Oswald";font-weight:700;font-size:1.6rem;letter-spacing:.06em;
+    padding:6px 18px;border:4px solid;border-radius:8px;text-transform:uppercase;
+    opacity:0;pointer-events:none;
+  }
+  .stamp.show{animation:slam .5s cubic-bezier(.3,1.5,.5,1) forwards}
+  @keyframes slam{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-22deg)}
+    60%{opacity:1;transform:translate(-50%,-50%) scale(.92) rotate(-12deg)}
+    100%{opacity:.92;transform:translate(-50%,-50%) scale(1) rotate(-12deg)}
+  }
+  .stamp.benar{color:var(--green);border-color:var(--green)}
+  .stamp.palsu{color:var(--red);border-color:var(--red)}
+  .stamp.bukan{color:var(--grey);border-color:var(--grey)}
+  .sort-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px}
+  .sort-btns button{
+    font-family:"Oswald";font-weight:600;text-transform:uppercase;font-size:.82rem;letter-spacing:.03em;
+    padding:14px 4px;border-radius:6px;border:2px solid;cursor:pointer;background:transparent;transition:.15s;
+  }
+  .sb-benar{color:#9fe7c4;border-color:var(--green)}
+  .sb-palsu{color:#f0a79e;border-color:var(--red)}
+  .sb-bukan{color:#d6cdbd;border-color:var(--grey)}
+  .sort-btns button:active{transform:scale(.95)}
+  .feedback{margin-top:14px;border-radius:6px;padding:13px 15px;font-size:.9rem;display:none;animation:fade .3s}
+  .feedback.ok{background:rgba(47,125,92,.15);border-left:4px solid var(--green);display:block}
+  .feedback.no{background:rgba(192,57,43,.15);border-left:4px solid var(--red);display:block}
+  .feedback b{font-family:"Oswald";letter-spacing:.03em}
+
+  /* ---------- Hujah / technique cards ---------- */
+  .tech{
+    background:linear-gradient(160deg,var(--paper),var(--paper-2));color:var(--ink);
+    border-radius:6px;padding:18px;margin:14px 0;box-shadow:0 10px 24px var(--shadow);
+    border-left:6px solid var(--red);
+  }
+  .tech .tnum{font-family:"Oswald";font-weight:700;color:var(--red-deep);font-size:.8rem;letter-spacing:.2em}
+  .tech h3{font-family:"Oswald";text-transform:uppercase;font-size:1.1rem;margin:2px 0 10px}
+  .premise{font-family:"Special Elite";background:#fff8e9;border:1px dashed #c3ab78;border-radius:4px;padding:9px 12px;margin:7px 0;font-size:.92rem}
+  .concl{font-family:"Special Elite";background:rgba(47,125,92,.14);border:1px solid var(--green);border-radius:4px;padding:9px 12px;margin-top:7px;font-size:.92rem;color:#1c4d39}
+  .concl::before{content:"∴ ";font-weight:bold;color:var(--green)}
+
+  /* MCQ */
+  .opt{
+    display:block;width:100%;text-align:left;font-family:"Special Elite";font-size:.92rem;
+    background:#fff8e9;color:var(--ink);border:2px solid #cbb98c;border-radius:6px;
+    padding:13px 15px;margin:9px 0;cursor:pointer;transition:.15s;
+  }
+  .opt:hover{border-color:var(--brass)}
+  .opt.correct{border-color:var(--green);background:rgba(47,125,92,.18)}
+  .opt.wrong{border-color:var(--red);background:rgba(192,57,43,.16)}
+  .opt:disabled{cursor:default}
+
+  /* ---------- Fail Kes suspects ---------- */
+  .suspects{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .suspect{
+    background:linear-gradient(160deg,var(--paper),var(--paper-2));color:var(--ink);
+    border-radius:6px;padding:14px 10px;text-align:center;position:relative;
+    box-shadow:0 8px 18px var(--shadow);transition:.25s;
+  }
+  .suspect .face{font-size:2.4rem}
+  .suspect .nm{font-family:"Oswald";font-weight:700;text-transform:uppercase;font-size:1rem;margin-top:4px}
+  .suspect .role{font-family:"Special Elite";font-size:.66rem;color:var(--ink-soft)}
+  .suspect.out{opacity:.35;filter:grayscale(1)}
+  .suspect.out::after{
+    content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-size:4rem;color:var(--red);font-weight:bold;
+  }
+  .suspect.accused{outline:3px solid var(--brass);outline-offset:2px}
+  .clue-box{background:rgba(0,0,0,.25);border:1px solid var(--brass);border-radius:6px;padding:14px;margin:14px 0;font-family:"Special Elite";font-size:.9rem}
+  .clue-box .label{color:var(--red);font-size:.7rem;letter-spacing:.2em;display:block;margin-bottom:6px}
+
+  /* ---------- Result / certificate ---------- */
+  .cert{
+    background:linear-gradient(160deg,var(--paper),var(--paper-2));color:var(--ink);
+    border:3px double var(--brass);border-radius:8px;padding:30px 22px;text-align:center;
+    box-shadow:0 16px 40px var(--shadow);
+  }
+  .cert .seal{font-size:3rem}
+  .cert h2{font-family:"Oswald";text-transform:uppercase;font-size:1.8rem;margin:6px 0;color:var(--red-deep)}
+  .cert .score{font-family:"Oswald";font-weight:700;font-size:3rem;color:var(--green);line-height:1}
+  .cert p{font-family:"Special Elite";font-size:.9rem;margin-top:10px}
+
+  .small{font-size:.78rem;color:var(--ink-soft);font-family:"Special Elite"}
+  .hint{font-family:"Special Elite";font-size:.8rem;color:var(--brass);text-align:center;margin-top:10px}
+  .progress-dots{text-align:center;font-family:"Special Elite";color:var(--brass);font-size:.8rem;margin-top:8px}
+  footer{text-align:center;font-family:"Special Elite";font-size:.68rem;color:var(--ink-soft);margin-top:30px;opacity:.7}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge"><span class="dot"></span> Fail Kes · Bab 3 · Tingkatan 4</div>
+    <h1>Detektif<br>Logik<span class="thin">Penaakulan Logik</span></h1>
+  </header>
+
+  <div class="trail" id="trail">
+    <div class="stage active" data-s="0">Taklimat</div>
+    <div class="stage" data-s="1">Misi 1 · Pernyataan</div>
+    <div class="stage" data-s="2">Misi 2 · Hujah</div>
+    <div class="stage" data-s="3">Fail Kes</div>
+  </div>
+
+  <!-- ============ SCREEN 0: BRIEFING ============ -->
+  <section class="screen live" id="s0">
+    <div class="file">
+      <div class="sub">SULIT · ARAHAN PERTUGASAN</div>
+      <h2>Selamat datang, Detektif</h2>
+      <p class="typed">Ibu pejabat memerlukan minda yang tajam. Untuk menyelesaikan kes ini, anda perlu menguasai dua kemahiran:</p>
+      <div class="rule"></div>
+      <p><b>1. Membaca Bukti</b> — membezakan <b>pernyataan</b> (yang boleh disahkan benar atau palsu) daripada ayat yang bukan pernyataan.</p>
+      <p><b>2. Membina Hujah</b> — menggunakan premis untuk membuat <b>kesimpulan deduktif</b> yang sah.</p>
+      <div class="rule"></div>
+      <p class="small">Kuasai kedua-duanya, dan anda akan layak membuka <b>Fail Kes</b> terakhir — dan menangkap pelaku sebenar.</p>
+    </div>
+    <div class="center">
+      <button class="btn btn-red" onclick="go(1)">Mula Bertugas →</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 1: PERNYATAAN ============ -->
+  <section class="screen" id="s1">
+    <div class="file" style="padding-bottom:18px">
+      <div class="sub">MISI 1 · MENYARING BUKTI</div>
+      <h2>Pernyataan?</h2>
+      <p class="small">Cap setiap bukti. <b>Pernyataan</b> mesti boleh ditentukan <b>BENAR</b> atau <b>PALSU</b> — bukan kedua-duanya. Jika tidak boleh ditentukan (soalan, arahan, seruan, ayat terbuka), ia <b>BUKAN PERNYATAAN</b>.</p>
+    </div>
+
+    <div class="counter"><span id="m1pos">Bukti 1 / 9</span><span id="m1score">Tepat: 0</span></div>
+    <div class="evidence" id="m1card">
+      <span class="tag">EKSHIBIT</span>
+      <span id="m1text">—</span>
+      <span class="stamp" id="m1stamp"></span>
+    </div>
+    <div class="sort-btns">
+      <button class="sb-benar" onclick="judgeStmt('benar')">Benar</button>
+      <button class="sb-palsu" onclick="judgeStmt('palsu')">Palsu</button>
+      <button class="sb-bukan" onclick="judgeStmt('bukan')">Bukan Pernyataan</button>
+    </div>
+    <div class="feedback" id="m1fb"></div>
+    <div class="center" id="m1next" style="display:none">
+      <button class="btn btn-brass" onclick="nextStmt()">Bukti Seterusnya →</button>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: HUJAH ============ -->
+  <section class="screen" id="s2">
+    <div class="file" style="padding-bottom:14px">
+      <div class="sub">MISI 2 · BUKU PANDUAN DEDUKSI</div>
+      <h2>Tiga Teknik Hujah</h2>
+      <p class="small">Hujah deduktif menggunakan <b>premis</b> untuk sampai ke satu <b>kesimpulan</b>. Hafal tiga corak ini — pelaku takkan terlepas.</p>
+    </div>
+
+    <div class="tech">
+      <span class="tnum">TEKNIK I</span>
+      <h3>Daripada Umum ke Khusus</h3>
+      <div class="premise">Premis 1: Semua A ialah B.</div>
+      <div class="premise">Premis 2: C ialah A.</div>
+      <div class="concl">C ialah B.</div>
+    </div>
+    <div class="tech">
+      <span class="tnum">TEKNIK II</span>
+      <h3>Jika p, maka q · (p benar)</h3>
+      <div class="premise">Premis 1: Jika p, maka q.</div>
+      <div class="premise">Premis 2: p benar.</div>
+      <div class="concl">q benar.</div>
+    </div>
+    <div class="tech">
+      <span class="tnum">TEKNIK III</span>
+      <h3>Jika p, maka q · (bukan q)</h3>
+      <div class="premise">Premis 1: Jika p, maka q.</div>
+      <div class="premise">Premis 2: bukan q (q palsu).</div>
+      <div class="concl">bukan p (p palsu).</div>
+    </div>
+
+    <div class="file" style="margin-top:22px">
+      <div class="sub">LATIHAN · MAHKAMAH MINI</div>
+      <h2 id="qhead">Soalan 1 / 3</h2>
+      <div id="qbody"></div>
+      <div class="feedback" id="m2fb"></div>
+      <div class="center" id="m2next" style="display:none">
+        <button class="btn btn-brass" onclick="nextHujah()">Seterusnya →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: FAIL KES ============ -->
+  <section class="screen" id="s3">
+    <div class="file" style="padding-bottom:14px">
+      <div class="sub">FAIL KES #04 · SULIT</div>
+      <h2>Kes Bikar Hilang</h2>
+      <p class="typed">Sebuah bikar berharga hilang dari Makmal Sains selepas waktu sekolah hari Sabtu. Empat suspek dikenal pasti. Gunakan setiap petunjuk untuk <b>menyingkirkan</b> yang tidak bersalah.</p>
+    </div>
+
+    <div class="suspects" id="suspects">
+      <div class="suspect" data-id="aiman"><div class="face">🕵️‍♂️</div><div class="nm">Aiman</div><div class="role">Pengawas</div></div>
+      <div class="suspect" data-id="bella"><div class="face">👩‍🔬</div><div class="nm">Bella</div><div class="role">Ahli Kelab Sains</div></div>
+      <div class="suspect" data-id="chong"><div class="face">🧑‍🎨</div><div class="nm">Chong</div><div class="role">Ahli Kelab Seni</div></div>
+      <div class="suspect" data-id="dina"><div class="face">👩‍🏫</div><div class="nm">Dina</div><div class="role">Pembantu Guru</div></div>
+    </div>
+
+    <div id="clueArea"></div>
+    <div class="feedback" id="m3fb"></div>
+    <div class="center" id="clueNext">
+      <button class="btn btn-red" id="clueBtn" onclick="nextClue()">Dedah Petunjuk 1 →</button>
+    </div>
+
+    <div id="accuseArea" style="display:none">
+      <div class="file" style="margin-top:18px;text-align:center">
+        <div class="sub">KEPUTUSAN AKHIR</div>
+        <h2>Siapa pelakunya?</h2>
+        <p class="small">Tekan suspek yang tinggal untuk membuat dakwaan rasmi.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 4: RESULT ============ -->
+  <section class="screen" id="s4">
+    <div class="cert">
+      <div class="seal">🎖️</div>
+      <h2>Kes Ditutup</h2>
+      <div class="score" id="finalScore">0%</div>
+      <p id="rank">Detektif Latihan</p>
+      <div class="rule"></div>
+      <p class="small" id="recap">—</p>
+    </div>
+    <div class="center">
+      <button class="btn btn-ghost" onclick="restart()">↺ Mula Semula Siasatan</button>
+    </div>
+    <footer>Detektif Logik · Bab 3 Penaakulan Logik · Matematik KSSM Tingkatan 4</footer>
+  </section>
+</div>
+
+<script>
+/* ================= STATE ================= */
+let totalCorrect = 0, totalQ = 0;
+
+/* ---------- navigation ---------- */
+function go(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('live'));
+  document.getElementById('s'+n).classList.add('live');
+  document.querySelectorAll('.trail .stage').forEach(st=>{
+    const s = +st.dataset.s;
+    st.classList.toggle('active', s===Math.min(n,3));
+    if(s<n) st.classList.add('done');
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= MISI 1: PERNYATAAN ================= */
+const stmts = [
+  {t:"9 ialah nombor ganjil.", a:"benar", why:"Boleh disahkan dan memang benar — jadi ia satu pernyataan."},
+  {t:"Berapakah hasil tambah 7 dan 5?", a:"bukan", why:"Ini ayat tanya (soalan). Soalan tidak boleh ditentukan benar atau palsu."},
+  {t:"8 boleh dibahagi tepat dengan 3.", a:"palsu", why:"Boleh disahkan, tetapi salah (8 ÷ 3 bukan integer) — pernyataan palsu."},
+  {t:"Sila tutup pintu makmal itu.", a:"bukan", why:"Ini ayat perintah/arahan. Ia tidak mempunyai nilai benar atau palsu."},
+  {t:"x + 3 = 10", a:"bukan", why:"Ayat terbuka — nilai benar bergantung pada x, jadi tidak boleh ditentukan. Bukan pernyataan."},
+  {t:"Semua nombor perdana ialah nombor ganjil.", a:"palsu", why:"Palsu — 2 ialah nombor perdana tetapi genap. Ia tetap satu pernyataan."},
+  {t:"Alangkah cantiknya bunga itu!", a:"bukan", why:"Ayat seruan yang menyatakan perasaan — tidak boleh disahkan benar atau palsu."},
+  {t:"Segi tiga mempunyai tiga sisi.", a:"benar", why:"Boleh disahkan dan benar — satu pernyataan benar."},
+  {t:"√25 = 6", a:"palsu", why:"Boleh disahkan, tetapi salah (√25 = 5) — pernyataan palsu."}
+];
+let m1i = 0, m1answered = false;
+const labelMap = {benar:"BENAR", palsu:"PALSU", bukan:"BUKAN"};
+
+function loadStmt(){
+  m1answered = false;
+  const s = stmts[m1i];
+  document.getElementById('m1text').textContent = s.t;
+  document.getElementById('m1pos').textContent = `Bukti ${m1i+1} / ${stmts.length}`;
+  document.getElementById('m1score').textContent = `Tepat: ${m1correct}`;
+  const fb=document.getElementById('m1fb'); fb.className='feedback'; fb.textContent='';
+  document.getElementById('m1next').style.display='none';
+  const st=document.getElementById('m1stamp'); st.className='stamp';
+  document.querySelectorAll('.sort-btns button').forEach(b=>b.disabled=false);
+}
+let m1correct = 0;
+function judgeStmt(choice){
+  if(m1answered) return;
+  m1answered = true;
+  const s = stmts[m1i];
+  const ok = choice === s.a;
+  if(ok){m1correct++; totalCorrect++;}
+  totalQ++;
+  // stamp shows the CORRECT classification
+  const st=document.getElementById('m1stamp');
+  st.textContent = labelMap[s.a];
+  st.className = 'stamp '+s.a+' show';
+  const fb=document.getElementById('m1fb');
+  fb.className='feedback '+(ok?'ok':'no');
+  fb.innerHTML = (ok?'<b>BETUL.</b> ':'<b>HAMPIR.</b> Jawapan: <b>'+labelMap[s.a]+'</b>. ')+s.why;
+  document.getElementById('m1score').textContent = `Tepat: ${m1correct}`;
+  document.querySelectorAll('.sort-btns button').forEach(b=>b.disabled=true);
+  document.getElementById('m1next').style.display='block';
+}
+function nextStmt(){
+  m1i++;
+  if(m1i>=stmts.length){ buildHujah(); go(2); return; }
+  loadStmt();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ================= MISI 2: HUJAH ================= */
+const hujah = [
+  {
+    q:"Premis 1: Semua pengawas memakai lencana.<br>Premis 2: Aiman ialah pengawas.<br><b>Apakah kesimpulannya?</b>",
+    opts:["Aiman memakai lencana.","Semua yang memakai lencana ialah pengawas.","Aiman bukan pengawas."],
+    correct:0, tech:"Teknik I (umum → khusus)."
+  },
+  {
+    q:"Premis 1: Jika hujan turun, maka padang basah.<br>Premis 2: Hujan turun.<br><b>Apakah kesimpulannya?</b>",
+    opts:["Padang tidak basah.","Padang basah.","Hujan tidak turun."],
+    correct:1, tech:"Teknik II — p benar, maka q benar."
+  },
+  {
+    q:"Premis 1: Jika dia pencuri, maka cap jarinya ada di tingkap.<br>Premis 2: Cap jarinya TIADA di tingkap.<br><b>Apakah kesimpulannya?</b>",
+    opts:["Dia pencuri.","Cap jari ada di tingkap.","Dia bukan pencuri."],
+    correct:2, tech:"Teknik III — bukan q, maka bukan p."
+  }
+];
+let m2i=0;
+function buildHujah(){ m2i=0; renderHujah(); }
+function renderHujah(){
+  const h = hujah[m2i];
+  document.getElementById('qhead').textContent = `Soalan ${m2i+1} / ${hujah.length}`;
+  let html = `<p class="typed">${h.q}</p>`;
+  h.opts.forEach((o,idx)=> html += `<button class="opt" onclick="judgeHujah(${idx})">${o}</button>`);
+  document.getElementById('qbody').innerHTML = html;
+  const fb=document.getElementById('m2fb'); fb.className='feedback'; fb.textContent='';
+  document.getElementById('m2next').style.display='none';
+}
+function judgeHujah(idx){
+  const h = hujah[m2i];
+  const btns = document.querySelectorAll('#qbody .opt');
+  btns.forEach(b=>b.disabled=true);
+  const ok = idx===h.correct;
+  if(ok) totalCorrect++; totalQ++;
+  btns[h.correct].classList.add('correct');
+  if(!ok) btns[idx].classList.add('wrong');
+  const fb=document.getElementById('m2fb');
+  fb.className='feedback '+(ok?'ok':'no');
+  fb.innerHTML = (ok?'<b>SAH.</b> ':'<b>TIDAK SAH.</b> Kesimpulan betul ditanda hijau. ')+h.tech;
+  document.getElementById('m2next').style.display='block';
+}
+function nextHujah(){
+  m2i++;
+  if(m2i>=hujah.length){ buildKes(); go(3); return; }
+  renderHujah();
+  window.scrollTo({top:document.getElementById('qhead').offsetTop-20,behavior:'smooth'});
+}
+
+/* ================= FAIL KES ================= */
+const clues = [
+  {
+    label:"PETUNJUK 1 · TEKNIK III",
+    text:"Jika seseorang itu pencuri, maka dia berada di sekolah pada hari Sabtu. <b>Aiman tidak berada di sekolah</b> pada hari Sabtu.",
+    deduce:"Maka, mengikut Teknik III: <b>Aiman bukan pencuri.</b>",
+    out:"aiman"
+  },
+  {
+    label:"PETUNJUK 2 · TEKNIK I",
+    text:"Semua ahli Kelab Seni mempunyai alibi yang disahkan. <b>Chong ialah ahli Kelab Seni.</b>",
+    deduce:"Maka Chong mempunyai alibi — <b>Chong bukan pencuri.</b>",
+    out:"chong"
+  },
+  {
+    label:"PETUNJUK 3 · TEKNIK II",
+    text:"Jika seseorang membantu guru mengunci makmal, maka dia pergi selepas semua pelajar. <b>Dina membantu mengunci makmal.</b>",
+    deduce:"Maka Dina pergi selepas bikar disahkan masih ada — <b>Dina bukan pencuri.</b>",
+    out:"dina"
+  }
+];
+let clueIdx = 0;
+function buildKes(){
+  clueIdx=0;
+  document.getElementById('clueArea').innerHTML='';
+  document.getElementById('clueBtn').textContent='Dedah Petunjuk 1 →';
+  document.getElementById('clueNext').style.display='block';
+  document.getElementById('accuseArea').style.display='none';
+  document.querySelectorAll('.suspect').forEach(s=>s.classList.remove('out','accused'));
+}
+function nextClue(){
+  const c = clues[clueIdx];
+  const div = document.createElement('div');
+  div.className='clue-box';
+  div.innerHTML = `<span class="label">${c.label}</span>${c.text}<div style="margin-top:8px;color:var(--green)">⮑ ${c.deduce}</div>`;
+  document.getElementById('clueArea').appendChild(div);
+  // eliminate suspect
+  document.querySelector(`.suspect[data-id="${c.out}"]`).classList.add('out');
+  clueIdx++;
+  if(clueIdx>=clues.length){
+    document.getElementById('clueNext').style.display='none';
+    document.getElementById('accuseArea').style.display='block';
+    enableAccuse();
+  } else {
+    document.getElementById('clueBtn').textContent = `Dedah Petunjuk ${clueIdx+1} →`;
+  }
+  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+}
+let accused=false;
+function enableAccuse(){
+  document.querySelectorAll('.suspect').forEach(s=>{
+    if(!s.classList.contains('out')){
+      s.style.cursor='pointer';
+      s.onclick=()=>accuse(s);
+    }
+  });
+}
+function accuse(el){
+  if(accused) return;
+  accused=true;
+  totalQ++;
+  const id = el.dataset.id;
+  const correct = id==='bella';
+  if(correct) totalCorrect++;
+  el.classList.add('accused');
+  const fb=document.getElementById('m3fb');
+  fb.className='feedback '+(correct?'ok':'no');
+  if(correct){
+    fb.innerHTML='<b>KES SELESAI!</b> Ketiga-tiga suspek lain disingkirkan secara logik, jadi pelakunya mestilah <b>Bella</b>. Penaakulan deduktif yang sempurna, Detektif.';
+  } else {
+    fb.innerHTML='<b>SALAH DAKWAAN.</b> Petunjuk telah menyingkirkan Aiman, Chong dan Dina. Suspek yang tinggal — dan pelaku sebenar — ialah <b>Bella</b>.';
+    document.querySelector('.suspect[data-id="bella"]').classList.add('accused');
+  }
+  document.querySelectorAll('.suspect').forEach(s=>s.onclick=null);
+  setTimeout(showResult, 1800);
+}
+
+/* ================= RESULT ================= */
+function showResult(){
+  const pct = Math.round(totalCorrect/totalQ*100);
+  document.getElementById('finalScore').textContent = pct+'%';
+  let rank, recap;
+  if(pct>=90){rank='⭐ Detektif Cemerlang';}
+  else if(pct>=70){rank='🔎 Detektif Berpengalaman';}
+  else if(pct>=50){rank='📋 Detektif Junior';}
+  else {rank='🧩 Detektif Latihan';}
+  document.getElementById('rank').textContent = rank;
+  document.getElementById('recap').innerHTML =
+    `${totalCorrect} daripada ${totalQ} keputusan tepat.<br>Anda menguasai pernyataan, hujah deduktif & penyiasatan logik.`;
+  go(4);
+}
+function restart(){
+  totalCorrect=0; totalQ=0; m1i=0; m1correct=0; m2i=0; accused=false;
+  document.querySelectorAll('.trail .stage').forEach(st=>st.classList.remove('done'));
+  loadStmt(); buildHujah(); buildKes();
+  go(0);
+}
+
+/* init */
+loadStmt();
+</script>
+</body>
+</html>
